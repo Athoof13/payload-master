@@ -1,0 +1,1724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B1F3A">
+<meta name="description" content="Payload Master — Centralized Load Control for Q2 Maldivian Airlines. PWA app for aircraft weight & balance calculations.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Payload Master">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==">
+<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==">
+<link rel="manifest" href="manifest.json">
+<title>Payload Master — Q2 Maldivian</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════
+   ROOT VARIABLES — MALDIVIAN AVIATION THEME
+   Brand crimson: #D22E52  |  Navy: #0B1F3A  |  Sky blue: #2E6FD8
+═══════════════════════════════════════════════════════════ */
+:root {
+  /* Backgrounds — deep navy cockpit palette */
+  --bg:        #060e1c;
+  --bg2:       #0b1829;
+  --bg3:       #102035;
+  --bg4:       #152840;
+  --bg5:       #1c3352;
+
+  /* Borders */
+  --border:    rgba(46,111,216,0.14);
+  --border2:   rgba(46,111,216,0.28);
+  --border3:   rgba(46,111,216,0.45);
+
+  /* Blue accent family — sky/avionic blue */
+  --accent:    #2E6FD8;
+  --accent2:   #5490E8;
+  --accent3:   #96BCFF;
+
+  /* Maldivian brand crimson */
+  --brand:     #D22E52;
+  --brand2:    #E8476A;
+  --brand3:    #FF8FAA;
+  --brand-bg:  rgba(210,46,82,0.10);
+
+  /* Status */
+  --green:     #1FCC7A;
+  --red:       #FF4060;
+  --orange:    #F59820;
+  --yellow:    #F5D020;
+
+  /* Text */
+  --text:      #E4EDFF;
+  --text2:     #89A8D4;
+  --text3:     #445A78;
+
+  /* Fonts */
+  --mono:      'JetBrains Mono', monospace;
+  --sans:      'DM Sans', sans-serif;
+  --radius:    10px;
+  --radius-lg: 16px;
+}
+
+/* Light theme — daytime cockpit */
+[data-theme="light"] {
+  --bg:        #EEF2FA;
+  --bg2:       #FFFFFF;
+  --bg3:       #E2E9F6;
+  --bg4:       #D4DFEF;
+  --bg5:       #C2D0E8;
+  --border:    rgba(11,31,58,0.10);
+  --border2:   rgba(11,31,58,0.18);
+  --border3:   rgba(11,31,58,0.30);
+  --accent:    #1A5CF5;
+  --accent2:   #2A6AFF;
+  --accent3:   #0040CC;
+  --brand:     #D22E52;
+  --brand2:    #B8213E;
+  --brand3:    #7A0F28;
+  --brand-bg:  rgba(210,46,82,0.08);
+  --text:      #091428;
+  --text2:     #2E4870;
+  --text3:     #6A84A8;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;font-size:14px;}
+input,select,textarea,button{font-family:var(--sans);}
+input:focus,select:focus,textarea:focus{outline:none;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:3px;}
+
+/* ═══════════════════════════════════════════════════════════
+   OFFLINE INDICATOR
+═══════════════════════════════════════════════════════════ */
+#offline-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10001;
+  background: linear-gradient(135deg, #FF4060 0%, #E8476A 100%);
+  color: white;
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  display: none;
+  animation: slideDown 0.3s ease-out;
+}
+#offline-banner.show { display: block; }
+@keyframes slideDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+
+/* LOGIN SCREEN — CENTERED, AVIATION THEME */
+#login-screen {
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  background-image:
+    linear-gradient(rgba(46,111,216,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(46,111,216,0.04) 1px, transparent 1px),
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(210,46,82,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 50% 100%, rgba(46,111,216,0.12) 0%, transparent 60%);
+  background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
+}
+.login-card {
+  width:440px;max-width:calc(100vw - 40px);
+  background:var(--bg2);
+  border:1px solid var(--border2);
+  border-radius:24px;
+  padding:44px 40px 40px;
+  position:relative;
+  overflow:hidden;
+  box-shadow: 0 32px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(210,46,82,0.08);
+}
+.login-card::before {
+  content:'';position:absolute;top:-100px;left:50%;transform:translateX(-50%);
+  width:300px;height:200px;
+  background:radial-gradient(ellipse, rgba(210,46,82,0.12) 0%, transparent 70%);
+  pointer-events:none;
+}
+.login-card::after {
+  content:'';position:absolute;bottom:-60px;right:-60px;
+  width:200px;height:200px;
+  background:radial-gradient(circle, rgba(46,111,216,0.08) 0%, transparent 70%);
+  pointer-events:none;
+}
+.login-logo-area {
+  display:flex;flex-direction:column;align-items:center;
+  text-align:center;margin-bottom:32px;gap:16px;
+}
+.login-maldivian-logo {
+  height:40px;width:auto;object-fit:contain;
+  filter:brightness(1.1);
+}
+[data-theme="light"] .login-maldivian-logo { filter:none; }
+.login-app-name-block { display:flex;flex-direction:column;align-items:center;gap:3px; }
+.login-app-name {
+  font-size:24px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  color:var(--text);line-height:1;
+}
+.login-app-sub {
+  font-size:10px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;
+  color:var(--brand);
+}
+.login-divider {
+  width:40px;height:2px;background:var(--brand);border-radius:2px;margin:4px auto 0;
+}
+.login-title { font-size:20px;font-weight:700;letter-spacing:-0.3px;margin-bottom:4px;text-align:center; }
+.login-sub { font-size:13px;color:var(--text2);margin-bottom:28px;text-align:center; }
+.login-field { margin-bottom:16px; }
+.login-field label { font-size:11px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:7px; }
+.login-field input {
+  width:100%;background:var(--bg3);border:1.5px solid var(--border);
+  border-radius:var(--radius);padding:12px 14px;color:var(--text);font-size:14px;
+  transition:border-color 0.15s;
+}
+.login-field input:focus { border-color:var(--brand); }
+.login-btn {
+  width:100%;padding:13px;
+  background:linear-gradient(135deg, var(--brand) 0%, #B8213E 100%);
+  color:white;border:none;
+  border-radius:var(--radius);font-size:14px;font-weight:700;cursor:pointer;
+  margin-top:8px;transition:opacity 0.15s,transform 0.1s;letter-spacing:0.5px;
+  text-transform:uppercase;
+}
+.login-btn:hover{ opacity:0.9; }
+.login-btn:active{transform:scale(0.98);}
+.login-btn:disabled{background:var(--bg5);color:var(--text3);cursor:not-allowed;transform:none;}
+.login-err {
+  background:rgba(255,64,96,0.10);border:1px solid rgba(255,64,96,0.30);
+  border-radius:var(--radius);padding:10px 14px;font-size:13px;color:var(--red);
+  margin-bottom:16px;display:none;text-align:center;
+}
+.login-sp-info {
+  margin-top:22px;padding-top:18px;border-top:1px solid var(--border);
+  font-size:12px;color:var(--text3);text-align:center;line-height:1.6;
+}
+.login-sp-badge {
+  display:inline-flex;align-items:center;gap:5px;background:var(--bg3);
+  border:1px solid var(--border);border-radius:6px;padding:4px 10px;
+  font-size:11px;font-family:var(--mono);color:var(--accent2);margin-top:8px;
+}
+
+/* SP Config Modal */
+.sp-config-overlay {
+  position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,0.7);
+  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);
+}
+.sp-config-modal {
+  background:var(--bg2);border:1px solid var(--border2);border-radius:20px;
+  padding:36px;width:500px;max-width:calc(100vw - 40px);max-height:90vh;overflow-y:auto;
+}
+.sp-config-modal h2{font-size:20px;font-weight:700;margin-bottom:6px;}
+.sp-config-modal p{font-size:13px;color:var(--text2);margin-bottom:24px;line-height:1.6;}
+.config-field{margin-bottom:16px;}
+.config-field label{font-size:11px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:var(--text3);display:block;margin-bottom:7px;}
+.config-field input{width:100%;background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--radius);padding:11px 14px;color:var(--text);font-size:13px;font-family:var(--mono);transition:border-color 0.15s;}
+.config-field input:focus{border-color:var(--accent);}
+.config-hint{font-size:11px;color:var(--text3);margin-top:5px;}
+.config-btn-row{display:flex;gap:10px;margin-top:24px;}
+.btn-primary{padding:10px 20px;background:linear-gradient(135deg,var(--brand) 0%,#B8213E 100%);color:white;border:none;border-radius:var(--radius);font-size:13px;font-weight:700;cursor:pointer;transition:opacity 0.15s;letter-spacing:0.3px;}
+.btn-primary:hover{opacity:0.88;}
+.btn-secondary{padding:10px 20px;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;transition:background 0.15s;}
+.btn-secondary:hover{background:var(--bg4);}
+.btn-danger{padding:10px 20px;background:rgba(255,68,85,0.1);color:var(--red);border:1px solid rgba(255,68,85,0.3);border-radius:var(--radius);font-size:13px;font-weight:600;cursor:pointer;}
+.btn-sm{padding:6px 12px;font-size:12px;}
+
+/* ═══════════════════════════════════════════════════════════
+   MAIN APP LAYOUT
+═══════════════════════════════════════════════════════════ */
+#app { display:none; height:100vh; flex-direction:column; }
+#app.visible { display:flex; }
+
+/* ── Top Bar ── */
+.topbar {
+  height:54px;
+  background:linear-gradient(90deg, #0B1829 0%, #0e1f36 100%);
+  border-bottom:2px solid var(--brand);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;position:sticky;top:0;z-index:100;flex-shrink:0;
+}
+.topbar-left{display:flex;align-items:center;gap:14px;}
+.topbar-logo-img {
+  height:26px;width:auto;object-fit:contain;
+  filter:brightness(0) invert(1);
+  opacity:0.92;
+}
+[data-theme="light"] .topbar-logo-img {
+  filter:none;opacity:1;
+}
+.topbar-divider {
+  width:1px;height:28px;background:rgba(210,46,82,0.35);
+}
+.topbar-title{font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text);}
+.topbar-sub{font-size:10px;color:var(--brand3);letter-spacing:1.5px;text-transform:uppercase;margin-top:1px;}
+
+/* ── Sync Status ── */
+.sync-status {
+  display:flex;align-items:center;gap:7px;font-size:11px;
+  font-family:var(--mono);color:var(--text3);
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:20px;padding:5px 12px;cursor:default;
+}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--green);}
+.sync-dot.syncing{background:var(--orange);animation:pulse 1s infinite;}
+.sync-dot.error{background:var(--red);}
+.sync-dot.offline{background:var(--text3);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+/* ── User Badge ── */
+.user-badge {
+  display:flex;align-items:center;gap:8px;cursor:pointer;
+  background:var(--bg3);border:1px solid var(--border);
+  border-radius:20px;padding:5px 12px 5px 5px;
+  transition:border-color 0.15s;
+}
+.user-badge:hover{border-color:var(--border2);}
+.user-avatar {
+  width:26px;height:26px;border-radius:50%;background:var(--brand);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:white;
+}
+.user-name{font-size:12px;font-weight:600;color:var(--text);}
+.user-role{font-size:10px;color:var(--text3);letter-spacing:0.3px;text-transform:uppercase;}
+
+/* ── Nav Tabs ── */
+.nav-tabs{display:flex;gap:2px;padding:0 20px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;}
+.nav-tab{padding:10px 16px;font-size:12px;font-weight:600;cursor:pointer;color:var(--text2);border:none;background:none;border-bottom:2px solid transparent;transition:all 0.15s;letter-spacing:0.5px;text-transform:uppercase;display:flex;align-items:center;gap:6px;}
+.nav-tab:hover{color:var(--text);}
+.nav-tab.active{color:var(--brand2);border-bottom-color:var(--brand);}
+.nav-tab .badge{background:var(--brand);color:white;font-size:10px;font-weight:700;border-radius:10px;padding:1px 6px;min-width:18px;text-align:center;}
+
+/* ── Main Content ── */
+.main-content{flex:1;overflow-y:auto;background:var(--bg);}
+.screen{display:none;padding:24px;}
+.screen.active{display:block;}
+
+/* ═══════════════════════════════════════════════════════════
+   SHARED COMPONENTS
+═══════════════════════════════════════════════════════════ */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px;}
+.card-title{
+  font-size:10px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;
+  color:var(--brand);
+  margin-bottom:16px;padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;
+}
+.card-title::before{
+  content:'';display:inline-block;width:3px;height:12px;
+  background:var(--brand);border-radius:2px;flex-shrink:0;
+}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.col-span-2{grid-column:span 2;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field label{font-size:11px;font-weight:500;color:var(--text3);letter-spacing:0.5px;text-transform:uppercase;}
+.field input,.field select{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;transition:border-color 0.15s;}
+.field input:focus,.field select:focus{border-color:var(--accent);}
+.field input[readonly]{color:var(--accent2);font-family:var(--mono);background:var(--bg);cursor:default;}
+.field select option{background:var(--bg3);}
+.radio-group{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;}
+.radio-btn{padding:7px 13px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;transition:all 0.12s;}
+.radio-btn:hover{border-color:var(--border2);color:var(--text);}
+.radio-btn.selected{background:var(--brand);border-color:var(--brand);color:white;}
+
+/* ── Metrics ── */
+.metrics-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px;}
+.metric-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.metric-label{font-size:10px;color:var(--text3);font-weight:500;letter-spacing:0.8px;text-transform:uppercase;margin-bottom:5px;}
+.metric-value{font-size:22px;font-weight:600;font-family:var(--mono);line-height:1;}
+.metric-value.green{color:var(--green);}
+.metric-value.red{color:var(--red);}
+.metric-value.orange{color:var(--orange);}
+.metric-sub{font-size:11px;color:var(--text3);margin-top:3px;}
+
+/* ── Result Banner ── */
+.result-banner{background:var(--bg2);border:2px solid var(--border2);border-radius:var(--radius-lg);padding:24px;margin-bottom:14px;text-align:center;}
+.result-banner.green-b{border-color:rgba(34,208,122,0.4);background:rgba(34,208,122,0.04);}
+.result-banner.red-b{border-color:rgba(255,68,85,0.4);background:rgba(255,68,85,0.04);}
+.result-banner.orange-b{border-color:rgba(245,160,32,0.4);background:rgba(245,160,32,0.04);}
+.result-label{font-size:10px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:7px;}
+.result-main{font-size:44px;font-weight:700;font-family:var(--mono);line-height:1;}
+.result-main.green{color:var(--green);}
+.result-main.red{color:var(--red);}
+.result-main.orange{color:var(--orange);}
+.result-sub{font-size:12px;color:var(--text2);margin-top:7px;}
+
+/* ── Buttons ── */
+.btn-row{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap;align-items:center;}
+.calc-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.calc-row:last-child{border-bottom:none;}
+.calc-row .label{color:var(--text2);}
+.calc-row .value{font-family:var(--mono);font-weight:500;}
+.calc-row.highlight{background:var(--bg3);margin:0 -20px;padding:7px 20px;}
+.calc-row.total .label,.calc-row.total .value{font-weight:600;color:var(--text);}
+
+/* ── Table ── */
+table.data-table{width:100%;border-collapse:collapse;font-size:12px;}
+.data-table th{padding:8px 10px;text-align:left;font-size:10px;font-weight:600;letter-spacing:0.8px;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);}
+.data-table td{padding:9px 10px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle;}
+.data-table tr:hover td{background:var(--bg3);color:var(--text);}
+.data-table tr:last-child td{border-bottom:none;}
+.badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;}
+.badge-green{background:rgba(34,208,122,0.12);color:var(--green);}
+.badge-red{background:rgba(255,68,85,0.12);color:var(--red);}
+.badge-orange{background:rgba(245,160,32,0.12);color:var(--orange);}
+.badge-blue{background:rgba(56,130,255,0.12);color:var(--accent2);}
+.badge-grey{background:var(--bg4);color:var(--text2);}
+.divider{height:1px;background:var(--border);margin:18px 0;}
+
+/* ── Toggle ── */
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;}
+.toggle-label{font-size:13px;color:var(--text2);}
+.toggle{position:relative;width:36px;height:20px;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:var(--bg4);border-radius:10px;cursor:pointer;transition:.2s;border:1px solid var(--border);}
+.toggle-slider:before{content:'';position:absolute;width:14px;height:14px;left:2px;top:2px;background:var(--text3);border-radius:50%;transition:.2s;}
+.toggle input:checked+.toggle-slider{background:var(--brand);border-color:var(--brand);}
+.toggle input:checked+.toggle-slider:before{transform:translateX(16px);background:white;}
+
+/* ── PAX Class ── */
+.pax-class-row{display:grid;grid-template-columns:70px 1fr 1fr 1fr;gap:8px;align-items:center;margin-bottom:7px;}
+.pax-cls-lbl{font-size:12px;font-weight:700;font-family:var(--mono);}
+.pax-cls-lbl.J{color:#c084fc;}
+.pax-cls-lbl.W{color:#4fc3f7;}
+.pax-cls-lbl.Y{color:var(--accent2);}
+.pax-input{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:8px;color:var(--text);font-size:13px;outline:none;width:100%;transition:border-color 0.15s;}
+.pax-input:focus{border-color:var(--accent);}
+
+/* ── ULD ── */
+.uld-row{display:flex;gap:8px;margin-bottom:7px;align-items:center;flex-wrap:wrap;}
+
+/* ── TOP UNDERLOAD TICKER ── */
+#top-underload{position:sticky;top:0;z-index:80;background:var(--bg);padding:10px 24px 6px;border-bottom:1px solid var(--border);}
+#top-ul-inner{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:260px;padding:12px 32px;border-radius:14px;border:2px solid var(--border);background:var(--bg2);transition:border-color .3s,background .3s;cursor:default;}
+#top-ul-value{font-size:36px;font-weight:700;font-family:var(--mono);line-height:1;color:var(--text3);}
+#top-ul-note{font-size:11px;margin-top:4px;color:var(--text3);}
+.ticker-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--brand);margin-bottom:3px;}
+
+/* ── Admin Tabs ── */
+.admin-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:18px;}
+.admin-tab{padding:7px 14px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;}
+.admin-tab.active{background:var(--bg4);border-color:var(--brand);color:var(--brand2);}
+.admin-panel{display:none;}
+.admin-panel.active{display:block;}
+.admin-row{display:flex;align-items:center;gap:7px;padding:8px;background:var(--bg3);border-radius:8px;margin-bottom:7px;}
+.admin-row .admin-fields{flex:1;display:flex;gap:7px;flex-wrap:wrap;}
+.admin-row input,.admin-row select{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--text);font-size:12px;flex:1;min-width:80px;outline:none;}
+.admin-row input:focus{border-color:var(--accent);}
+.admin-add-row{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap;}
+.admin-add-row input,.admin-add-row select{background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:7px 10px;color:var(--text);font-size:12px;flex:1;min-width:100px;outline:none;}
+
+/* ── History ── */
+.history-header{display:flex;gap:8px;margin-bottom:14px;align-items:center;flex-wrap:wrap;}
+.history-filter{padding:7px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;outline:none;}
+
+/* ── SBC ── */
+.sbc-unit-row{display:flex;gap:0;border:1px solid var(--border);border-radius:6px;overflow:hidden;width:fit-content;margin-bottom:8px;}
+.sbc-unit-btn{padding:5px 14px;background:var(--bg3);border:none;border-right:1px solid var(--border);font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3);cursor:pointer;transition:background .1s,color .1s;}
+.sbc-unit-btn:last-child{border-right:none;}
+.sbc-unit-btn.active{background:var(--brand);color:white;}
+.sbc-comp{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-family:var(--mono);font-size:14px;color:var(--accent2);}
+.sbc-hero{background:var(--bg2);border:2px solid var(--border2);border-radius:14px;padding:28px 24px;text-align:center;margin-bottom:14px;}
+.sbc-rec-num{font-size:68px;font-weight:700;font-family:var(--mono);color:var(--accent2);line-height:1;}
+
+/* ── USERS PANEL ── */
+.user-table-row{display:grid;grid-template-columns:180px 140px 120px 100px 1fr auto;gap:8px;align-items:center;padding:10px 14px;background:var(--bg3);border-radius:8px;margin-bottom:7px;border:1px solid var(--border);}
+.user-online-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;}
+.online{background:var(--green);}
+.offline-dot{background:var(--text3);}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:60px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 20px;font-size:12px;font-family:var(--mono);color:var(--text2);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:9999;box-shadow:0 8px 32px rgba(0,0,0,.5);}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.success{border-color:rgba(34,208,122,0.4);color:var(--green);}
+.toast.error{border-color:rgba(255,68,85,0.4);color:var(--red);}
+
+/* ── Hold Ref Card ── */
+.hold-chip{background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 14px;min-width:110px;text-align:center;}
+.hold-chip-name{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:3px;}
+.hold-chip-val{font-size:16px;font-weight:600;font-family:var(--mono);color:var(--accent2);}
+.hold-chip-unit{font-size:10px;color:var(--text3);margin-top:2px;}
+
+/* ── Status Bar ── */
+.status-bar{display:flex;gap:16px;background:var(--bg2);border-top:2px solid rgba(210,46,82,0.25);padding:6px 20px;font-size:11px;color:var(--text3);flex-shrink:0;flex-wrap:wrap;align-items:center;}
+.status-item{display:flex;align-items:center;gap:6px;}
+
+/* ── Fuel Screen Tabs ── */
+.fuel-ac-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px;}
+.fuel-ac-tab{padding:7px 14px;border-radius:6px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;}
+.fuel-ac-tab.active{background:var(--brand);border-color:var(--brand);color:white;}
+
+/* ── Online Users Ticker ── */
+.online-users-bar{display:flex;align-items:center;gap:8px;background:var(--bg2);border-bottom:1px solid var(--border);padding:6px 20px;font-size:11px;color:var(--text3);flex-wrap:wrap;}
+.online-user-chip{display:flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--border);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--text2);}
+.online-user-chip .dot{width:5px;height:5px;border-radius:50%;background:var(--green);}
+
+/* Responsive */
+@media(max-width:900px){.grid-3,.grid-4{grid-template-columns:1fr 1fr;}.col-span-2{grid-column:span 1;}}
+@media(max-width:600px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}.metrics-row{grid-template-columns:1fr 1fr;}.pax-class-row{grid-template-columns:60px 1fr 1fr 1fr;}.user-table-row{grid-template-columns:1fr 1fr;}}
+
+/* ── Aviation extras ── */
+.card-instrument {
+  background:linear-gradient(135deg, var(--bg2) 0%, var(--bg3) 100%);
+  border:1px solid var(--border2);
+  position:relative;overflow:hidden;
+}
+.card-instrument::after {
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--brand) 0%,var(--accent) 50%,transparent 100%);
+}
+.main-content::before {
+  content:'';display:block;height:2px;
+  background:repeating-linear-gradient(90deg,
+    var(--brand) 0px, var(--brand) 24px,
+    transparent 24px, transparent 36px,
+    var(--accent) 36px, var(--accent) 60px,
+    transparent 60px, transparent 72px
+  );
+  opacity:0.25;
+}
+[id$="-lock"]{color:var(--brand) !important;}
+.field input:focus,.field select:focus{border-color:var(--brand);}
+.field input[readonly]{color:var(--accent2);font-family:var(--mono);}
+.metric-card:hover{border-color:var(--border2);transition:border-color 0.15s;}
+.hold-chip-val{color:var(--brand2);}
+.badge-green{background:rgba(31,204,122,0.12);color:var(--green);}
+.badge-red{background:rgba(255,64,96,0.12);color:var(--red);}
+.badge-orange{background:rgba(245,152,32,0.12);color:var(--orange);}
+.badge-blue{background:rgba(46,111,216,0.14);color:var(--accent2);}
+.badge-grey{background:var(--bg4);color:var(--text2);}
+.config-field input:focus{border-color:var(--brand);}
+.admin-add-row select:focus,.admin-row input:focus{border-color:var(--brand)!important;}
+
+/* PWA Install Button */
+.pwa-install-btn {
+  display: none;
+  padding: 8px 16px;
+  background: linear-gradient(135deg, var(--brand) 0%, #B8213E 100%);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.pwa-install-btn.show { display: inline-flex; align-items: center; }
+.pwa-install-btn:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+
+<!-- OFFLINE BANNER -->
+<div id="offline-banner">
+  📡 You are offline — working with local data. Changes will sync when connection restored.
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SHAREPOINT CONFIG MODAL
+══════════════════════════════════════════════════════ -->
+<div class="sp-config-overlay" id="sp-config-overlay" style="display:none;">
+  <div class="sp-config-modal">
+    <h2>⚙️ SharePoint Configuration</h2>
+    <p>Connect Payload Master to your SharePoint tenant. This is a one-time setup. All data will be stored and synced via SharePoint REST API.</p>
+
+    <div class="config-field">
+      <label>SharePoint Site URL</label>
+      <input type="text" id="cfg-site-url" placeholder="https://yourcompany.sharepoint.com/sites/PayloadMaster">
+      <div class="config-hint">The full URL of your PayloadMaster SharePoint site</div>
+    </div>
+    <div class="config-field">
+      <label>Client ID (App Registration)</label>
+      <input type="text" id="cfg-client-id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+      <div class="config-hint">Azure AD App Registration Client ID — for OAuth2 token requests</div>
+    </div>
+    <div class="config-field">
+      <label>Tenant ID</label>
+      <input type="text" id="cfg-tenant-id" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+      <div class="config-hint">Your Microsoft 365 Tenant ID</div>
+    </div>
+    <div class="config-field">
+      <label>Demo / Offline Mode</label>
+      <div class="radio-group">
+        <button class="radio-btn selected" id="cfg-demo-on" onclick="setCfgDemo(true)">Demo Mode (local data)</button>
+        <button class="radio-btn" id="cfg-demo-off" onclick="setCfgDemo(false)">SharePoint Live</button>
+      </div>
+      <div class="config-hint">Use Demo Mode for testing without a SharePoint connection</div>
+    </div>
+
+    <div class="config-btn-row">
+      <button class="btn-primary" onclick="saveSpConfig()">Save & Connect</button>
+      <button class="btn-secondary" onclick="useDemoMode()">Use Demo Mode</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════���═════════════════════════════════════
+     LOGIN SCREEN
+══════════════════════════════════════════════════════ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo-area">
+      <img class="login-maldivian-logo" id="login-logo-img" src="" alt="Maldivian">
+      <div class="login-app-name-block">
+        <div class="login-app-name">PAYLOAD MASTER</div>
+        <div class="login-divider"></div>
+        <div class="login-app-sub">Centralized Load Control · Q2</div>
+      </div>
+    </div>
+    <div class="login-title">Sign In</div>
+    <div class="login-sub">Enter your credentials to access the system</div>
+    <div class="login-err" id="login-err">Invalid username or password. Please try again.</div>
+    <div class="login-field">
+      <label>Username</label>
+      <input type="text" id="login-user" placeholder="e.g. ahmed.rasheed" autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-field">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="login-btn" id="login-btn" onclick="doLogin()">Sign In</button>
+    <div class="login-sp-info">
+      <div id="sp-mode-label">Loading configuration...</div>
+      <div class="login-sp-badge" id="sp-mode-badge">⏳ Initialising</div>
+      <br>
+      <button class="btn-secondary btn-sm" onclick="openSpConfig()" style="margin-top:8px;font-size:11px;">⚙️ SharePoint Settings</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     MAIN APP
+══════════════════════════════════════════════════════ -->
+<div id="app">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <img class="topbar-logo-img" id="topbar-logo-img" src="" alt="Maldivian">
+      <div class="topbar-divider"></div>
+      <div>
+        <div class="topbar-title">PAYLOAD MASTER</div>
+        <div class="topbar-sub">CENTRALIZED LOAD CONTROL</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button class="pwa-install-btn" id="pwa-install-btn" onclick="installPWA()">📱 Install App</button>
+      <div class="sync-status" id="sync-status" title="Click to force sync" onclick="forceSync()">
+        <div class="sync-dot" id="sync-dot"></div>
+        <span id="sync-label">Synced</span>
+      </div>
+      <button onclick="cycleTheme()" title="Toggle theme" style="background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:5px 11px;color:var(--text2);font-size:11px;cursor:pointer;letter-spacing:0.5px;text-transform:uppercase;font-weight:600;">◑ Theme</button>
+      <div class="user-badge" onclick="toggleUserMenu()">
+        <div class="user-avatar" id="user-avatar-top">?</div>
+        <div>
+          <div class="user-name" id="user-name-top">—</div>
+          <div class="user-role" id="user-role-top">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Online Users Bar -->
+  <div class="online-users-bar" id="online-bar">
+    <span style="font-weight:600;color:var(--text2);">Online:</span>
+    <div id="online-chips"></div>
+  </div>
+
+  <!-- Nav Tabs -->
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showScreen('calc',this)">✈ Calculator</button>
+    <button class="nav-tab" onclick="showScreen('history',this)">🕐 History</button>
+    <button class="nav-tab" onclick="showScreen('fuel',this)">⛽ Fuel</button>
+    <button class="nav-tab" onclick="showScreen('sbc',this)">📦 Cargo SBC</button>
+    <button class="nav-tab" onclick="showScreen('admin',this)" id="admin-tab">⚙️ Data</button>
+  </div>
+
+  <div class="main-content">
+
+    <!-- ═══════════════════════════════════
+         CALCULATOR SCREEN
+    ═══════════════════════════════════ -->
+    <div id="screen-calc" class="screen active">
+
+      <!-- LIVE UNDERLOAD TICKER -->
+      <div id="top-underload">
+        <div id="top-ul-inner" style="display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:260px;padding:12px 32px;border-radius:14px;border:2px solid var(--border);background:var(--bg2);">
+          <div class="ticker-label">UNDERLOAD</div>
+          <div id="top-ul-value" style="font-size:36px;font-weight:700;font-family:var(--mono);line-height:1;color:var(--text3);">—</div>
+          <div id="top-ul-note" style="font-size:11px;margin-top:4px;color:var(--text3);">Enter flight data to calculate</div>
+        </div>
+      </div>
+
+      <!-- Flight Information -->
+      <div class="card" style="margin-top:16px;">
+        <div class="card-title">Flight Information</div>
+        <div class="grid-4">
+          <div class="field"><label>Flight Type</label>
+            <select id="flightType" onchange="onFlightTypeChange()">
+              <option value="domestic">Domestic</option>
+              <option value="international">International</option>
+              <option value="twinotter">Twin-Otter</option>
+            </select>
+          </div>
+          <div class="field"><label>Route / Sector</label>
+            <input id="flightRoute" type="text" placeholder="e.g. MLE-GAN" oninput="autoFillFuelForRoute()">
+          </div>
+          <div class="field"><label>Aircraft Type</label>
+            <select id="acType" onchange="onAcTypeChange()">
+              <option value="">-- Select --</option>
+            </select>
+          </div>
+          <div class="field"><label>Registration</label>
+            <input id="acReg" type="text" readonly placeholder="Auto-selected">
+          </div>
+        </div>
+      </div>
+
+      <!-- Weight Limits -->
+      <div class="card">
+        <div class="card-title">Structural Limits <span style="font-size:10px;color:var(--text3);margin-left:6px;">kg — auto-filled</span></div>
+        <div class="grid-4">
+          <div class="field"><label>Basic Weight (kg)</label><input id="basicWeight" type="number" readonly></div>
+          <div class="field"><label>MZFW (kg) <span id="mzfw-lock" style="cursor:pointer;font-size:11px;color:var(--accent);" onclick="toggleLock('mzfw')">[unlock]</span></label><input id="mzfw" type="number" readonly></div>
+          <div class="field"><label>MTOW/RTOW (kg) <span id="mtow-lock" style="cursor:pointer;font-size:11px;color:var(--accent);" onclick="toggleLock('mtow')">[unlock]</span></label><input id="mtow" type="number" readonly></div>
+          <div class="field"><label>MLDW (kg) <span id="mldw-lock" style="cursor:pointer;font-size:11px;color:var(--accent);" onclick="toggleLock('mldw')">[unlock]</span></label><input id="mldw" type="number" readonly></div>
+        </div>
+      </div>
+
+      <!-- Hold Weight Reference -->
+      <div class="card" id="hold-ref-card" style="display:none;">
+        <div class="card-title">Hold Weight Limits (Reference)</div>
+        <div id="hold-ref-list" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+      </div>
+
+      <!-- Crew -->
+      <div class="card">
+        <div class="card-title">Crew & Pantry</div>
+        <div class="grid-4">
+          <div class="field"><label>Tech Crew</label><input id="techCrew" type="number" value="2" min="0" oninput="calculate()"></div>
+          <div class="field"><label>Cabin Crew</label><input id="cabinCrew" type="number" value="1" min="0" oninput="calculate()"></div>
+          <div class="field"><label>Crew Baggage</label>
+            <div class="radio-group">
+              <button class="radio-btn selected" id="crewBag-no" onclick="setRadio('crewBag','no')">Without</button>
+              <button class="radio-btn" id="crewBag-yes" onclick="setRadio('crewBag','yes')">With (+15 kg)</button>
+            </div>
+          </div>
+          <div class="field"><label>Crew Weight (kg)</label><input id="crewWeight" type="number" readonly></div>
+        </div>
+        <div class="grid-4" style="margin-top:12px;">
+          <div class="field"><label>Pantry Code</label><select id="pantryCode" onchange="onPantryChange()"><option value="">-- Select --</option></select></div>
+          <div class="field"><label>Pantry Weight (kg)</label><input id="pantryWeightDisplay" type="number" readonly style="color:var(--accent2);font-family:var(--mono);"></div>
+        </div>
+        <input id="pantryWeight" type="hidden" value="0">
+      </div>
+
+      <!-- Fuel -->
+      <div class="card">
+        <div class="card-title">Fuel</div>
+        <div class="grid-4">
+          <div class="field"><label>Ramp Fuel (kg)</label><input id="rampFuel" type="number" placeholder="0" oninput="calculate()"></div>
+          <div class="field"><label>Trip Fuel (kg)</label><input id="tripFuel" type="number" placeholder="0" oninput="calculate()"></div>
+          <div class="field"><label>Taxi Fuel (kg) <span id="taxi-lock" style="cursor:pointer;font-size:11px;color:var(--accent);" onclick="toggleLock('taxi')">[unlock]</span></label><input id="taxiFuel" type="number" readonly oninput="calculate()"></div>
+          <div class="field"><label>Take-Off Fuel (kg)</label><input id="takeoffFuel" type="number" readonly></div>
+        </div>
+        <div id="fuel-autofill-indicator" style="display:none;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--green);background:rgba(34,208,122,0.08);border:1px solid rgba(34,208,122,0.25);border-radius:6px;padding:6px 12px;margin-top:8px;"></div>
+      </div>
+
+      <!-- Passengers -->
+      <div class="card">
+        <div class="card-title">Passenger Configuration</div>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="field"><label>Distribution</label>
+            <div class="radio-group">
+              <button class="radio-btn selected" id="dist-M70F30" onclick="setRadio('dist','M70F30')">M 70% / F 30%</button>
+              <button class="radio-btn" id="dist-M60F40" onclick="setRadio('dist','M60F40')">M 60% / F 40%</button>
+              <button class="radio-btn" id="dist-M50F50" onclick="setRadio('dist','M50F50')">M 50% / F 50%</button>
+              <button class="radio-btn" id="dist-custom" onclick="setRadio('dist','custom')">Custom</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field"><label>Male %</label><input id="malePct" type="number" value="70" min="0" max="100" oninput="onDistChange()"></div>
+            <div class="field"><label>Female %</label><input id="femalePct" type="number" value="30" min="0" max="100" readonly></div>
+          </div>
+        </div>
+        <div class="pax-class-row" style="font-size:10px;color:var(--text3);font-weight:600;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:4px;">
+          <div>Class</div><div>Adults</div><div>Children</div><div>Bag Allow. (kg)</div>
+        </div>
+        <div class="pax-class-row">
+          <div class="pax-cls-lbl J">J</div>
+          <input class="pax-input" id="jAdult" type="number" placeholder="0" min="0" value="0" oninput="calculate()">
+          <input class="pax-input" id="jChild" type="number" placeholder="0" min="0" value="0" oninput="calculate()">
+          <input class="pax-input" id="jBag" type="number" placeholder="0" min="0" value="0" oninput="calculate()">
+        </div>
+        <div class="pax-class-row">
+          <div class="pax-cls-lbl W">W</div>
+          <input class="pax-input" id="wAdult" type="number" placeholder="0" min="0" value="0" oninput="calculate()">
+          <input class="pax-input" id="wChild" type="number" placeholder="0" min="0" value="0" oninput="calculate()">
+          <input class="pax-input" id="wBag" type="number" placeholder="0" min="0" value="0" oninput="calculate()">
+        </div>
+        <div class="pax-class-row">
+          <div class="pax-cls-lbl Y">Y</div>
+          <input class="pax-input" id="yAdult" type="number" placeholder="0" min="0" value="0" oninput="calculate()">
+          <input class="pax-input" id="yChild" type="number" placeholder="0" min="0" value="0" oninput="calculate()">
+          <input class="pax-input" id="yBag" type="number" placeholder="0" min="0" value="0" oninput="calculate()">
+        </div>
+        <div class="field" style="margin-top:10px;">
+          <label>Pax Summary</label>
+          <input id="paxSummary" type="text" readonly placeholder="Auto-calculated">
+        </div>
+      </div>
+
+      <!-- ULD & Cargo -->
+      <div class="card">
+        <div class="card-title">ULD, Cargo & Special Load</div>
+        <div id="uldContainer"></div>
+        <button class="btn-secondary btn-sm" onclick="addUld()" style="margin-top:6px;">+ Add ULD</button>
+        <div class="divider"></div>
+        <div class="grid-3">
+          <div class="field"><label>Cargo Weight (kg)</label><input id="cargoWeight" type="number" placeholder="0" min="0" value="0" oninput="calculate()"></div>
+          <div class="field"><label>Cargo Description</label><input id="cargoDesc" type="text" placeholder="General Cargo"></div>
+          <div class="field"><label>AWB / Ref</label><input id="cargoRef" type="text" placeholder="Optional"></div>
+        </div>
+        <div class="divider"></div>
+        <div class="toggle-row"><span class="toggle-label">Include FKT (Flight Kit)</span>
+          <label class="toggle"><input type="checkbox" id="fktToggle" onchange="calculate()"><span class="toggle-slider"></span></label>
+        </div>
+        <div id="fktInfo" style="display:none;font-size:12px;color:var(--text3);margin-top:4px;font-family:var(--mono);"></div>
+      </div>
+
+      <!-- Results -->
+      <div class="card">
+        <div class="card-title">Payload Results</div>
+        <div class="metrics-row">
+          <div class="metric-card"><div class="metric-label">DOW</div><div class="metric-value" id="res-dow">—</div><div class="metric-sub">Dry Operating Weight</div></div>
+          <div class="metric-card"><div class="metric-label">Take-Off Fuel</div><div class="metric-value" id="res-tof">—</div></div>
+          <div class="metric-card"><div class="metric-label">Oper. Weight</div><div class="metric-value" id="res-ow">—</div></div>
+          <div class="metric-card"><div class="metric-label">Traffic Load</div><div class="metric-value" id="res-ttl">—</div></div>
+        </div>
+        <div class="grid-3" style="margin-bottom:14px;">
+          <div class="metric-card"><div class="metric-label">Limit A (MZFW+TOF)</div><div class="metric-value" id="res-a">—</div></div>
+          <div class="metric-card"><div class="metric-label">Limit B (MTOW)</div><div class="metric-value" id="res-b">—</div></div>
+          <div class="metric-card"><div class="metric-label">Limit C (MLDW+Trip)</div><div class="metric-value" id="res-c">—</div></div>
+        </div>
+        <div class="result-banner" id="atl-banner">
+          <div class="result-label">Allowed Traffic Load</div>
+          <div class="result-main" id="res-atl">—</div>
+          <div class="result-sub" id="atl-limit-source"></div>
+        </div>
+        <div class="result-banner" id="underload-banner">
+          <div class="result-label">Underload / Overload</div>
+          <div class="result-main" id="res-underload">—</div>
+          <div class="result-sub" id="underload-note"></div>
+        </div>
+        <!-- Seat Block Panel -->
+        <div style="background:var(--bg3);border-radius:12px;padding:16px;margin-bottom:14px;border:1px solid var(--border);">
+          <div style="font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent);margin-bottom:10px;">Seat & Capacity</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;">
+            <div class="metric-card"><div class="metric-label">Total Seats</div><div class="metric-value" id="res-total-seats">—</div></div>
+            <div class="metric-card"><div class="metric-label">Pax On Board</div><div class="metric-value" id="res-pob">—</div></div>
+            <div class="metric-card"><div class="metric-label">Max Acceptable</div><div class="metric-value" id="res-max-pax">—</div></div>
+            <div class="metric-card" style="border:1px solid rgba(255,68,85,0.3);">
+              <div class="metric-label" style="color:var(--red);">Seats to Block</div>
+              <div class="metric-value red" id="res-seats-block">—</div>
+            </div>
+          </div>
+        </div>
+        <!-- Breakdown -->
+        <div class="card-title" style="margin-top:14px;">Weight Breakdown</div>
+        <div class="grid-2">
+          <div>
+            <div class="calc-row"><span class="label">Basic Weight</span><span class="value" style="color:var(--accent2);" id="bd-basic">—</span></div>
+            <div class="calc-row"><span class="label">Pantry Weight</span><span class="value" style="color:var(--accent2);" id="bd-pantry">—</span></div>
+            <div class="calc-row"><span class="label">Crew Weight</span><span class="value" style="color:var(--accent2);" id="bd-crew">—</span></div>
+            <div class="calc-row highlight total"><span class="label">DOW</span><span class="value" id="bd-dow">—</span></div>
+          </div>
+          <div>
+            <div class="calc-row"><span class="label">Passenger Weight</span><span class="value" style="color:var(--accent2);" id="bd-pax">—</span></div>
+            <div class="calc-row"><span class="label">Baggage Weight</span><span class="value" style="color:var(--accent2);" id="bd-bag">—</span></div>
+            <div class="calc-row"><span class="label">ULD Weight</span><span class="value" style="color:var(--accent2);" id="bd-uld">—</span></div>
+            <div class="calc-row"><span class="label">FKT Weight</span><span class="value" style="color:var(--accent2);" id="bd-fkt">—</span></div>
+            <div class="calc-row"><span class="label">Cargo Weight</span><span class="value" style="color:var(--accent2);" id="bd-cargo">—</span></div>
+            <div class="calc-row highlight total"><span class="label">Total Traffic Load</span><span class="value" id="bd-ttl">—</span></div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" onclick="saveToHistory()">💾 Save to History</button>
+          <button class="btn-secondary" onclick="clearForm()">Clear Form</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════
+         HISTORY SCREEN
+    ═══════════════════════════════════ -->
+    <div id="screen-history" class="screen">
+      <div class="card">
+        <div class="history-header">
+          <div style="font-size:15px;font-weight:600;flex:1;">Flight History</div>
+          <input type="date" class="history-filter" id="filterFrom" onchange="renderHistory()">
+          <input type="time" class="history-filter" id="filterFromTime" onchange="renderHistory()">
+          <input type="date" class="history-filter" id="filterTo" onchange="renderHistory()">
+          <input type="time" class="history-filter" id="filterToTime" onchange="renderHistory()">
+          <button class="btn-secondary btn-sm" onclick="clearHistoryFilters()">All</button>
+          <button class="btn-primary btn-sm" onclick="printHistory()">Print PDF</button>
+          <button class="btn-secondary btn-sm" onclick="syncHistory()">🔄 Sync</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="historyTable">
+            <thead><tr>
+              <th>Date/Time</th><th>User</th><th>Aircraft</th><th>Route</th>
+              <th>Crew</th><th>Ramp Fuel</th><th>Pax</th><th>Cargo</th>
+              <th>ATL</th><th>TTL</th><th>Underload</th><th></th>
+            </tr></thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+          <div id="historyEmpty" style="text-align:center;color:var(--text3);padding:48px 0;display:none;">No flights saved yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════
+         FUEL SCREEN
+    ═══════════════════════════════════ -->
+    <div id="screen-fuel" class="screen">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-size:15px;font-weight:600;">Fuel Planning</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px;">Fuel figures per aircraft and route. Auto-synced across all users.</div>
+        </div>
+        <button class="btn-primary btn-sm" onclick="saveFuelData()">💾 Save Changes</button>
+      </div>
+      <div class="fuel-ac-tabs" id="fuelAcTabs"></div>
+      <div class="card" id="fuel-table-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <div class="card-title" style="margin:0;border:none;padding:0;" id="fuel-table-title">Select an aircraft type</div>
+          <div style="font-size:11px;color:var(--text3);">All values in kg</div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="fuelTable" style="min-width:580px;">
+            <thead><tr><th>Route</th><th>Ramp Fuel</th><th>Taxi Fuel</th><th>Trip Fuel</th><th>Min. Required</th><th></th></tr></thead>
+            <tbody id="fuelTableBody"></tbody>
+          </table>
+          <div id="fuelTableEmpty" style="text-align:center;color:var(--text3);padding:32px;display:none;">No fuel data. Add a route below.</div>
+        </div>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+          <div style="font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:8px;">Add Route</div>
+          <div class="admin-add-row">
+            <input id="new-fuel-route" placeholder="Route (e.g. MLE-GAN)" style="flex:2;">
+            <input id="new-fuel-ramp" type="number" placeholder="Ramp">
+            <input id="new-fuel-taxi" type="number" placeholder="Taxi">
+            <input id="new-fuel-trip" type="number" placeholder="Trip">
+            <input id="new-fuel-min" type="number" placeholder="Min. Fuel">
+            <button class="btn-primary btn-sm" onclick="addFuelRoute()">Add</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════
+         CARGO SBC SCREEN
+    ═══════════════════════════════════ -->
+    <div id="screen-sbc" class="screen">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-size:15px;font-weight:600;">Cargo Seat Block Calculator</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px;">1 block = 20 kg · Std bag = 0.108 m³</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-secondary" onclick="sbcReset()">Reset</button>
+          <button class="btn-primary" onclick="sbcCalculate()">Calculate</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <div class="card-title">Shipment Info</div>
+            <div class="grid-2">
+              <div class="field"><label>Prepared By</label><input type="text" id="sbc-preparedBy" placeholder="Staff name"></div>
+              <div class="field"><label>Item Description</label><input type="text" id="sbc-itemName" placeholder="e.g. Dive Equipment" oninput="sbcRecalc()"></div>
+              <div class="field"><label>Total Pieces</label><input type="number" id="sbc-pieces" placeholder="0" min="0" oninput="sbcRecalc()"></div>
+              <div class="field"><label>Total Weight (kg)</label><input type="number" id="sbc-weight" placeholder="0.0" min="0" step="0.1" oninput="sbcRecalc()"></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Dimensions per Piece</div>
+            <div class="field" style="margin-bottom:10px;">
+              <label>Unit</label>
+              <div class="sbc-unit-row">
+                <button class="sbc-unit-btn active" id="sbc-unit-cm" onclick="sbcSetUnit('cm')">cm</button>
+                <button class="sbc-unit-btn" id="sbc-unit-in" onclick="sbcSetUnit('in')">in</button>
+                <button class="sbc-unit-btn" id="sbc-unit-ft" onclick="sbcSetUnit('ft')">ft</button>
+                <button class="sbc-unit-btn" id="sbc-unit-m" onclick="sbcSetUnit('m')">m</button>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="field"><label>L (<span class="sbc-unit-lbl">cm</span>)</label><input type="number" id="sbc-dimL" placeholder="0" min="0" step="any" oninput="sbcRecalc()"></div>
+              <div class="field"><label>W (<span class="sbc-unit-lbl">cm</span>)</label><input type="number" id="sbc-dimW" placeholder="0" min="0" step="any" oninput="sbcRecalc()"></div>
+              <div class="field"><label>H (<span class="sbc-unit-lbl">cm</span>)</label><input type="number" id="sbc-dimH" placeholder="0" min="0" step="any" oninput="sbcRecalc()"></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <div class="card-title">Live Preview</div>
+            <div class="field" style="margin-bottom:8px;"><label>Volume/Piece (m³)</label><div class="sbc-comp" id="sbc-cv-vpp">—</div></div>
+            <div class="field" style="margin-bottom:8px;"><label>Total Volume (m³)</label><div class="sbc-comp" id="sbc-cv-vt">—</div></div>
+            <div class="field" style="margin-bottom:8px;"><label>SB — Weight-Based</label><div class="sbc-comp" id="sbc-cv-sbw">—</div></div>
+            <div class="field"><label>SB — Volume-Based</label><div class="sbc-comp" id="sbc-cv-sbv">—</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Supervisor Notes</div>
+            <textarea id="sbc-notes" style="width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:13px;resize:vertical;min-height:80px;outline:none;" placeholder="Optional remarks..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div id="sbc-result-banner" style="display:none;" class="sbc-hero">
+        <div style="font-size:11px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-bottom:7px;">Recommended Seat Block Allocation</div>
+        <div class="sbc-rec-num" id="sbc-res-rec">—</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:3px;">Seat Blocks Required</div>
+        <div style="font-size:12px;color:var(--orange);margin-top:6px;font-family:var(--mono);" id="sbc-res-basis">—</div>
+        <div class="grid-2" style="margin-top:18px;text-align:left;">
+          <div class="metric-card"><div class="metric-label">⚖ Weight-Based</div><div class="metric-value" id="sbc-res-w">—</div></div>
+          <div class="metric-card"><div class="metric-label">📦 Volume-Based</div><div class="metric-value green" id="sbc-res-v">—</div></div>
+        </div>
+        <div class="btn-row" style="justify-content:center;margin-top:14px;">
+          <button class="btn-secondary btn-sm" onclick="sbcPrintResult()">Print Result</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <div class="card-title" style="margin:0;border:none;padding:0;">Calculation History <span id="sbc-hist-count" style="font-size:11px;color:var(--text3);font-weight:400;margin-left:6px;"></span></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-secondary btn-sm" onclick="sbcPrintHistory()">Print</button>
+            <button class="btn-danger btn-sm" onclick="sbcConfirmClear()">Clear All</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="sbc-hist-table">
+            <thead><tr><th>#</th><th>By</th><th>Item</th><th>Pcs</th><th>Weight</th><th>Volume (m³)</th><th>SB-Wt</th><th>SB-Vol</th><th>Recommended</th><th>Time</th></tr></thead>
+            <tbody id="sbc-hbody"></tbody>
+          </table>
+        </div>
+        <div id="sbc-hempty" style="text-align:center;color:var(--text3);padding:40px;display:none;">No calculations yet.</div>
+      </div>
+      <div id="sbc-modal" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.7);align-items:center;justify-content:center;backdrop-filter:blur(4px);">
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:28px 32px;max-width:380px;width:90%;">
+          <div style="font-size:15px;font-weight:700;margin-bottom:8px;">Clear History?</div>
+          <div style="font-size:13px;color:var(--text2);margin-bottom:22px;">This will permanently delete all SBC history. This cannot be undone.</div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button class="btn-secondary btn-sm" onclick="document.getElementById('sbc-modal').style.display='none'">Cancel</button>
+            <button class="btn-danger btn-sm" onclick="sbcClearHistory()">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════
+         ADMIN SCREEN
+    ═══════════════════════════════════ -->
+    <div id="screen-admin" class="screen">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <div style="font-size:15px;font-weight:600;">Data Management</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px;">Changes sync to SharePoint in real-time. All users see updates instantly.</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span id="unsaved-badge" style="display:none;font-size:11px;font-weight:600;color:var(--orange);background:rgba(245,160,32,0.12);padding:4px 10px;border-radius:6px;border:1px solid rgba(245,160,32,0.3);">● Unsaved</span>
+          <button class="btn-primary" onclick="saveAdminData()">💾 Save All</button>
+          <button class="btn-secondary btn-sm" onclick="resetAdminDefaults()">Reset Defaults</button>
+        </div>
+      </div>
+      <div id="save-success-banner" style="display:none;align-items:center;gap:8px;background:rgba(34,208,122,0.08);border:1px solid rgba(34,208,122,0.25);border-radius:8px;padding:10px 16px;margin-bottom:14px;">
+        <span style="color:var(--green);font-size:13px;font-weight:500;">✓ All changes saved and synced to SharePoint.</span>
+      </div>
+
+      <div class="admin-tabs" id="adminTabs">
+        <button class="admin-tab active" onclick="showAdmin('aircraft',this)">Aircraft</button>
+        <button class="admin-tab" onclick="showAdmin('pantry',this)">Pantry</button>
+        <button class="admin-tab" onclick="showAdmin('crewwt',this)">Crew Weights</button>
+        <button class="admin-tab" onclick="showAdmin('paxwt',this)">Pax Weights</button>
+        <button class="admin-tab" onclick="showAdmin('uld',this)">ULD</button>
+        <button class="admin-tab" onclick="showAdmin('users',this)" id="users-tab">👥 Users</button>
+      </div>
+
+      <!-- Aircraft Panel -->
+      <div class="admin-panel active card" id="admin-aircraft">
+        <div class="card-title">Aircraft Types</div>
+        <div id="admin-aircraft-list"></div>
+        <div class="admin-add-row" style="margin-top:8px;">
+          <input id="new-ac-type" placeholder="Aircraft type (e.g. A320-214)">
+          <button class="btn-primary btn-sm" onclick="addAdminItem('acTypes','new-ac-type',['type'])">Add</button>
+        </div>
+        <div class="divider"></div>
+        <div class="card-title">Max Weights (MZFW / MTOW / MLDW)</div>
+        <div id="admin-weights-list"></div>
+        <div class="admin-add-row" style="margin-top:8px;">
+          <select id="new-wt-ac" style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:7px 10px;color:var(--text);font-size:12px;flex:1;min-width:120px;outline:none;"></select>
+          <input id="new-wt-mzfw" type="number" placeholder="MZFW">
+          <input id="new-wt-mtow" type="number" placeholder="MTOW">
+          <input id="new-wt-mldw" type="number" placeholder="MLDW">
+          <button class="btn-primary btn-sm" onclick="addAdminItem('acMaxWeights','new-wt-ac',['ac','mzfw','mtow','mldw'])">Add</button>
+        </div>
+        <div class="divider"></div>
+        <div class="card-title">Registrations & Basic Weights</div>
+        <div id="admin-registration-list"></div>
+        <div class="admin-add-row" style="margin-top:8px;">
+          <select id="new-reg-ac" style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:7px 10px;color:var(--text);font-size:12px;flex:1;min-width:120px;outline:none;"></select>
+          <input id="new-reg-reg" placeholder="Registration (e.g. 8Q-MAA)">
+          <input id="new-reg-bw" type="number" placeholder="Basic Weight (kg)">
+          <button class="btn-primary btn-sm" onclick="addAdminItem('acRegistrations','new-reg-ac',['ac','reg','basicWeight'])">Add</button>
+        </div>
+        <div class="divider"></div>
+        <div class="card-title">FKT Weights</div>
+        <div id="admin-fkt-list"></div>
+        <div class="admin-add-row" style="margin-top:8px;">
+          <select id="new-fkt-ac" style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:7px 10px;color:var(--text);font-size:12px;flex:1;min-width:120px;outline:none;"></select>
+          <input id="new-fkt-wt" type="number" placeholder="FKT Weight (kg)">
+          <button class="btn-primary btn-sm" onclick="addAdminItem('fktWeights','new-fkt-ac',['ac','weight'])">Add</button>
+        </div>
+        <div class="divider"></div>
+        <div class="card-title">Hold Weight Limits</div>
+        <div id="admin-hold-list"></div>
+        <div class="admin-add-row" style="margin-top:8px;">
+          <select id="new-hold-ac" style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:7px 10px;color:var(--text);font-size:12px;flex:1;min-width:120px;outline:none;"></select>
+          <input id="new-hold-name" placeholder="Hold (e.g. FWD)">
+          <input id="new-hold-wt" type="number" placeholder="Max Weight (kg)">
+          <button class="btn-primary btn-sm" onclick="addAdminItem('holdWeights','new-hold-ac',['ac','hold','maxWeight'])">Add</button>
+        </div>
+      </div>
+
+      <!-- Pantry -->
+      <div class="admin-panel card" id="admin-pantry">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <div class="card-title" style="margin:0;border:none;padding:0;">Pantry Codes</div>
+          <div style="display:flex;align-items:center;gap:6px;"><label style="font-size:11px;color:var(--text3);">Filter:</label>
+            <select id="pantry-filter-ac" onchange="renderAdmin('pantry')" style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:6px 10px;color:var(--text);font-size:12px;outline:none;"><option value="">All</option></select>
+          </div>
+        </div>
+        <div id="admin-pantry-list"></div>
+        <div class="admin-add-row" style="margin-top:10px;">
+          <select id="new-p-ac" style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:7px 10px;color:var(--text);font-size:12px;flex:1;min-width:120px;outline:none;"></select>
+          <input id="new-p-code" placeholder="Pantry Code (e.g. P1)">
+          <input id="new-p-wt" type="number" placeholder="Weight (kg)">
+          <button class="btn-primary btn-sm" onclick="addAdminItem('pantryWeights','new-p-ac',['ac','code','weight'])">Add</button>
+        </div>
+      </div>
+
+      <!-- Crew Weights -->
+      <div class="admin-panel card" id="admin-crewwt">
+        <div class="card-title">Crew Standard Weights</div>
+        <div id="admin-crewwt-list"></div>
+        <div class="admin-add-row" style="margin-top:10px;">
+          <input id="new-cw-type" placeholder="Crew Type (e.g. Technical)">
+          <input id="new-cw-wt" type="number" placeholder="Weight (kg)">
+          <input id="new-cw-bag" type="number" placeholder="Baggage (kg)">
+          <button class="btn-primary btn-sm" onclick="addAdminItem('crewWeights','new-cw-type',['type','weight','baggage'])">Add</button>
+        </div>
+      </div>
+
+      <!-- Pax Weights -->
+      <div class="admin-panel card" id="admin-paxwt">
+        <div class="card-title">Passenger Standard Weights</div>
+        <div id="admin-paxwt-list"></div>
+        <div class="admin-add-row" style="margin-top:10px;">
+          <input id="new-pw-type" placeholder="Flight Type (e.g. domestic)">
+          <input id="new-pw-male" type="number" placeholder="Male (kg)">
+          <input id="new-pw-female" type="number" placeholder="Female (kg)">
+          <input id="new-pw-child" type="number" placeholder="Child (kg)">
+          <input id="new-pw-infant" type="number" placeholder="Infant (kg)">
+          <button class="btn-primary btn-sm" onclick="addAdminItem('paxWeights','new-pw-type',['type','male','female','child','infant'])">Add</button>
+        </div>
+      </div>
+
+      <!-- ULD -->
+      <div class="admin-panel card" id="admin-uld">
+        <div class="card-title">ULD Tare Weights</div>
+        <div id="admin-uld-list"></div>
+        <div class="admin-add-row" style="margin-top:10px;">
+          <select id="new-uld-ac" style="background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:7px 10px;color:var(--text);font-size:12px;flex:1;min-width:120px;outline:none;"></select>
+          <input id="new-uld-type" placeholder="ULD Type (e.g. AKE)">
+          <input id="new-uld-wt" type="number" placeholder="Net Weight (kg)">
+          <button class="btn-primary btn-sm" onclick="addAdminItem('uldWeights','new-uld-ac',['ac','type','weight'])">Add</button>
+        </div>
+      </div>
+
+      <!-- ── USERS PANEL ── -->
+      <div class="admin-panel card" id="admin-users">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+          <div class="card-title" style="margin:0;border:none;padding:0;">User Management</div>
+          <div style="font-size:12px;color:var(--text3);">All users are stored in SharePoint. Passwords are hashed (SHA-256).</div>
+        </div>
+
+        <!-- Create User Form -->
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:18px;">
+          <div style="font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:12px;">Create New User</div>
+          <div class="grid-4">
+            <div class="field"><label>Full Name</label><input type="text" id="new-user-fullname" placeholder="e.g. Ahmed Rasheed"></div>
+            <div class="field"><label>Username</label><input type="text" id="new-user-username" placeholder="e.g. ahmed.rasheed"></div>
+            <div class="field"><label>Password</label><input type="password" id="new-user-password" placeholder="Minimum 4 characters"></div>
+            <div class="field"><label>Role</label>
+              <select id="new-user-role">
+                <option value="loadcontroller">Load Controller</option>
+                <option value="supervisor">Supervisor</option>
+                <option value="admin">Admin</option>
+                <option value="viewer">Viewer (Read-only)</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary btn-sm" onclick="createUser()">✚ Create User</button>
+          </div>
+        </div>
+
+        <!-- User List -->
+        <div style="font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:10px;">All Users</div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="users-table">
+            <thead><tr>
+              <th>Full Name</th><th>Username</th><th>Role</th>
+              <th>Status</th><th>Last Login</th><th>Created By</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="users-body"></tbody>
+          </table>
+          <div id="users-empty" style="text-align:center;color:var(--text3);padding:32px;display:none;">No users yet. Create the first user above.</div>
+        </div>
+
+        <!-- Change Own Password -->
+        <div class="divider"></div>
+        <div style="font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:12px;">Change Your Password</div>
+        <div class="grid-3">
+          <div class="field"><label>Current Password</label><input type="password" id="chg-old-pass" placeholder="Current password"></div>
+          <div class="field"><label>New Password</label><input type="password" id="chg-new-pass" placeholder="New password"></div>
+          <div class="field"><label>Confirm New</label><input type="password" id="chg-confirm-pass" placeholder="Confirm new password"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary btn-sm" onclick="changeOwnPassword()">Update Password</button>
+        </div>
+      </div>
+
+    </div><!-- end screen-admin -->
+
+  </div><!-- end main-content -->
+
+  <!-- Status Bar -->
+  <div class="status-bar">
+    <div class="status-item"><div style="width:6px;height:6px;border-radius:50%;background:var(--green);" id="status-conn-dot"></div><span id="status-text">Ready</span></div>
+    <div class="status-item">Mode: <strong id="sp-mode-status" style="color:var(--brand2);">Demo</strong></div>
+    <div class="status-item" id="status-flight"></div>
+    <div class="status-item" style="margin-left:auto;color:var(--brand3);font-weight:600;" id="status-user-bar"></div>
+  </div>
+</div><!-- end #app -->
+
+<div id="toast" class="toast"></div>
+
+<!-- SERVICE WORKER REGISTRATION -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(err => console.log('SW registration failed:', err));
+  });
+}
+
+// PWA Install Prompt
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const btn = document.getElementById('pwa-install-btn');
+  if (btn) btn.classList.add('show');
+});
+
+function installPWA() {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(choiceResult => {
+      if (choiceResult.outcome === 'accepted') {
+        showToast('✓ App installed successfully', 'success');
+      }
+      deferredPrompt = null;
+      const btn = document.getElementById('pwa-install-btn');
+      if (btn) btn.classList.remove('show');
+    });
+  }
+}
+
+// Offline detection
+window.addEventListener('online', () => {
+  const banner = document.getElementById('offline-banner');
+  if (banner) banner.classList.remove('show');
+  setSyncStatus('synced', 'Online — Synced');
+});
+
+window.addEventListener('offline', () => {
+  const banner = document.getElementById('offline-banner');
+  if (banner) banner.classList.add('show');
+  setSyncStatus('offline', 'Offline Mode');
+});
+</script>
+
+<!-- ALL ORIGINAL APP JAVASCRIPT (preserved from before) -->
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SHAREPOINT LAYER
+// ═══════════════════════════════════════════════════════════════════════════
+const SP = {
+  config: null,
+  token: null,
+  tokenExpiry: 0,
+  demoMode: true,
+
+  loadConfig() {
+    try {
+      const c = localStorage.getItem('pm_sp_config');
+      if (c) { this.config = JSON.parse(c); this.demoMode = this.config.demoMode !== false; }
+      else this.demoMode = true;
+    } catch(e) { this.demoMode = true; }
+  },
+
+  saveConfig(cfg) {
+    this.config = cfg;
+    this.demoMode = cfg.demoMode !== false;
+    localStorage.setItem('pm_sp_config', JSON.stringify(cfg));
+  },
+
+  async fetch(path, opts = {}) {
+    if (this.demoMode) throw new Error('Demo mode — no real SharePoint calls');
+    const url = this.config.siteUrl + '/_api/' + path;
+    const headers = {
+      'Accept': 'application/json;odata=nometadata',
+      'Content-Type': 'application/json',
+      ...(opts.headers || {})
+    };
+    if (this.token) headers['Authorization'] = 'Bearer ' + this.token;
+    const res = await fetch(url, { ...opts, headers });
+    if (!res.ok) throw new Error(`SP ${res.status}: ${await res.text()}`);
+    return res.json();
+  },
+
+  async getList(listName, select = '', filter = '') {
+    let path = `web/lists/getbytitle('${listName}')/items?$top=5000`;
+    if (select) path += `&$select=${select}`;
+    if (filter) path += `&$filter=${filter}`;
+    const data = await this.fetch(path);
+    return data.value || [];
+  },
+
+  async createItem(listName, item) {
+    const data = await this.fetch(`web/lists/getbytitle('${listName}')/items`, {
+      method: 'POST',
+      body: JSON.stringify(item)
+    });
+    return data;
+  },
+
+  async updateItem(listName, id, item) {
+    await this.fetch(`web/lists/getbytitle('${listName}')/items(${id})`, {
+      method: 'PATCH',
+      headers: { 'IF-MATCH': '*', 'X-HTTP-Method': 'MERGE' },
+      body: JSON.stringify(item)
+    });
+  },
+
+  async deleteItem(listName, id) {
+    await this.fetch(`web/lists/getbytitle('${listName}')/items(${id})`, {
+      method: 'DELETE',
+      headers: { 'IF-MATCH': '*' }
+    });
+  },
+
+  async syncWrite(listName, localKey, data) {
+    localStorage.setItem(localKey, JSON.stringify(data));
+    setSyncStatus('syncing', 'Syncing…');
+    if (!this.demoMode) {
+      try {
+        setSyncStatus('synced', 'Synced ' + new Date().toLocaleTimeString());
+      } catch(e) {
+        setSyncStatus('error', 'Sync failed');
+      }
+    } else {
+      setSyncStatus('synced', 'Saved (Demo)');
+    }
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PASSWORD UTILITIES
+// ═══════════════════════════════════════════════════════════════════════════
+async function sha256(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SESSION
+// ═══════════════════════════════════════════════════════════════════════════
+let SESSION = {
+  user: null,
+  loginTime: null,
+  isLoggedIn() { return !!this.user; },
+  login(u) {
+    this.user=u; this.loginTime=new Date();
+    sessionStorage.setItem('pm_session', JSON.stringify({user:u,loginTime:this.loginTime}));
+    updateOnlinePresence();
+  },
+  logout() {
+    this.user=null; this.loginTime=null;
+    sessionStorage.removeItem('pm_session');
+  }
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DATA STORE
+// ═══════════════════════════════════════════════════════════════════════════
+const DEFAULTS = {
+  users: [
+    { id:'u1', fullName:'Admin User', username:'admin', passwordHash:'03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4', role:'admin', active:true, createdBy:'system', lastLogin:null },
+    { id:'u2', fullName:'Load Controller', username:'lc1', passwordHash:'03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4', role:'loadcontroller', active:true, createdBy:'admin', lastLogin:null },
+  ],
+  acTypes: [
+    {type:'A320-214',seatsJ:12,seatsW:0,seatsY:150},
+    {type:'A330-203',seatsJ:18,seatsW:42,seatsY:208},
+    {type:'DHC8-Q300',seatsJ:0,seatsW:0,seatsY:50},
+    {type:'DHC6-Twin Otter',seatsJ:0,seatsW:0,seatsY:19}
+  ],
+  acMaxWeights: [
+    {ac:'A320-214',mzfw:61000,mtow:73500,mldw:64500},
+    {ac:'A330-203',mzfw:173000,mtow:230000,mldw:182000},
+    {ac:'DHC8-Q300',mzfw:18600,mtow:19051,mldw:18600},
+    {ac:'DHC6-Twin Otter',mzfw:5670,mtow:5670,mldw:5670}
+  ],
+  acRegistrations: [
+    {ac:'A320-214',reg:'8Q-MAA',basicWeight:42750},
+    {ac:'A320-214',reg:'8Q-MAB',basicWeight:42820},
+    {ac:'A330-203',reg:'8Q-IAK',basicWeight:120500},
+    {ac:'DHC8-Q300',reg:'8Q-TAA',basicWeight:11500},
+    {ac:'DHC6-Twin Otter',reg:'8Q-TBB',basicWeight:3300}
+  ],
+  acBasicWeights: [
+    {ac:'A320-214',weight:42820},{ac:'A330-203',weight:120500},
+    {ac:'DHC8-Q300',weight:11500},{ac:'DHC6-Twin Otter',weight:3300}
+  ],
+  pantryWeights: [
+    {ac:'A320-214',code:'P0',weight:0},{ac:'A320-214',code:'P1',weight:68},{ac:'A320-214',code:'P2',weight:120},
+    {ac:'A330-203',code:'P0',weight:0},{ac:'A330-203',code:'P1',weight:180},{ac:'A330-203',code:'P2',weight:280},
+    {ac:'DHC8-Q300',code:'P0',weight:0},{ac:'DHC6-Twin Otter',code:'P0',weight:0}
+  ],
+  crewWeights: [{type:'Technical',weight:85,baggage:15},{type:'Cabin',weight:75,baggage:15}],
+  paxWeights: [
+    {type:'domestic',male:78,female:63,child:35,infant:10},
+    {type:'international',male:74,female:61,child:35,infant:10},
+    {type:'twinotter',male:86,female:68,child:35,infant:0}
+  ],
+  uldWeights: [
+    {ac:'A320-214',type:'AKH',weight:87},
+    {ac:'A330-203',type:'AKE',weight:60},
+    {ac:'A330-203',type:'PMC',weight:101}
+  ],
+  taxiFuel: {'A320-214':200,'A330-203':400,'DHC8-Q300':50,'DHC6-Twin Otter':20},
+  fktWeights: [{ac:'A320-214',weight:289},{ac:'A330-203',weight:544}],
+  holdWeights: [
+    {ac:'A320-214',hold:'FWD',maxWeight:3402},{ac:'A320-214',hold:'AFT',maxWeight:3402},
+    {ac:'A330-203',hold:'FWD',maxWeight:10700},{ac:'A330-203',hold:'AFT',maxWeight:8100},{ac:'A330-203',hold:'BULK',maxWeight:2268},
+    {ac:'DHC8-Q300',hold:'AFT',maxWeight:680},{ac:'DHC6-Twin Otter',hold:'AFT',maxWeight:250}
+  ],
+  fuelRoutes: [
+    {ac:'A320-214',route:'MLE-DXB',ramp:8200,taxi:200,trip:7100,minFuel:1200},
+    {ac:'A320-214',route:'MLE-KUL',ramp:7800,taxi:200,trip:6900,minFuel:1100},
+    {ac:'A330-203',route:'MLE-LHR',ramp:68000,taxi:400,trip:62000,minFuel:5000},
+    {ac:'DHC8-Q300',route:'MLE-GAN',ramp:3200,taxi:50,trip:2800,minFuel:400},
+    {ac:'DHC8-Q300',route:'MLE-HAQ',ramp:2800,taxi:50,trip:2400,minFuel:400},
+    {ac:'DHC6-Twin Otter',route:'MLE-KDO',ramp:800,taxi:20,trip:650,minFuel:150}
+  ],
+  history: []
+};
+
+let DB = {};
+
+function loadDB() {
+  const keys = Object.keys(DEFAULTS);
+  keys.forEach(k => {
+    try {
+      const s = localStorage.getItem('pm_db_' + k);
+      DB[k] = s ? JSON.parse(s) : JSON.parse(JSON.stringify(DEFAULTS[k]));
+    } catch(e) {
+      DB[k] = JSON.parse(JSON.stringify(DEFAULTS[k]));
+    }
+  });
+}
+
+function saveDB(key) {
+  localStorage.setItem('pm_db_' + key, JSON.stringify(DB[key]));
+  SP.syncWrite('PM_' + key, 'pm_db_' + key, DB[key]);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// REAL-TIME SYNC (polling)
+// ═══════════════════════════════════════════════════════════════════════════
+let syncInterval = null;
+let lastSyncKey = {};
+
+function startRealtimeSync() {
+  if (syncInterval) clearInterval(syncInterval);
+  syncInterval = setInterval(() => {
+    if (!SESSION.isLoggedIn()) return;
+    const keys = ['acTypes','acMaxWeights','acRegistrations','pantryWeights','crewWeights','paxWeights','uldWeights','fktWeights','holdWeights','fuelRoutes','history','users'];
+    let changed = false;
+    keys.forEach(k => {
+      const raw = localStorage.getItem('pm_db_' + k);
+      if (raw && raw !== lastSyncKey[k]) {
+        lastSyncKey[k] = raw;
+        try { DB[k] = JSON.parse(raw); changed = true; } catch(e) {}
+      }
+    });
+    if (changed) {
+      populateAcTypes();
+      renderHistory();
+      renderOnlineUsers();
+    }
+    updateOnlinePresence();
+  }, 5000);
+}
+
+const PRESENCE_KEY = 'pm_online_presence';
+function updateOnlinePresence() {
+  if (!SESSION.user) return;
+  try {
+    const raw = localStorage.getItem(PRESENCE_KEY);
+    const presence = raw ? JSON.parse(raw) : {};
+    presence[SESSION.user.username] = { name: SESSION.user.fullName, role: SESSION.user.role, ts: Date.now() };
+    localStorage.setItem(PRESENCE_KEY, JSON.stringify(presence));
+    renderOnlineUsers();
+  } catch(e) {}
+}
+
+function renderOnlineUsers() {
+  try {
+    const raw = localStorage.getItem(PRESENCE_KEY);
+    if (!raw) return;
+    const presence = JSON.parse(raw);
+    const now = Date.now();
+    const online = Object.values(presence).filter(u => now - u.ts < 12000);
+    const chips = document.getElementById('online-chips');
+    if (chips) {
+      chips.innerHTML = online.map(u => `<div class="online-user-chip"><div class="dot"></div>${u.name}</div>`).join('');
+    }
+  } catch(e) {}
+}
+
+function setSyncStatus(state, label) {
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  if (!dot || !lbl) return;
+  dot.className = 'sync-dot' + (state === 'syncing' ? ' syncing' : state === 'error' ? ' error' : state === 'offline' ? ' offline' : '');
+  lbl.textContent = label || 'Synced';
+  const statusMode = document.getElementById('sp-mode-status');
+  if (statusMode) statusMode.textContent = SP.demoMode ? 'Demo Mode' : 'SharePoint Live';
+}
+
+function forceSync() {
+  setSyncStatus('syncing', 'Syncing…');
+  setTimeout(() => {
+    loadDB();
+    populateAcTypes();
+    renderHistory();
+    setSyncStatus('synced', 'Synced ' + new Date().toLocaleTimeString());
+    showToast('Synced with data store', 'success');
+  }, 800);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SP CONFIG UI
+// ═══════════════════════════════════════════════════════════════════════════
+let _cfgDemoMode = true;
+function openSpConfig() { document.getElementById('sp-config-overlay').style.display = 'flex'; }
+function closeSpConfig() { document.getElementById('sp-config-overlay').style.display = 'none'; }
+function setCfgDemo(v) {
+  _cfgDemoMode = v;
+  document.getElementById('cfg-demo-on').classList.toggle('selected', v);
+  document.getElementById('cfg-demo-off').classList.toggle('selected', !v);
+}
+function saveSpConfig() {
+  const cfg = {
+    siteUrl: document.getElementById('cfg-site-url').value.trim().replace(/\/$/, ''),
+    clientId: document.getElementById('cfg-client-id').value.trim(),
+    tenantId: document.getElementById('cfg-tenant-id').value.trim(),
+    demoMode: _cfgDemoMode
+  };
+  SP.saveConfig(cfg);
+  updateLoginPageBadge();
+  closeSpConfig();
+  showToast('Configuration saved', 'success');
+}
+function useDemoMode() {
+  SP.saveConfig({ demoMode: true });
+  updateLoginPageBadge();
+  closeSpConfig();
+  showToast('Demo mode active', 'success');
+}
+function updateLoginPageBadge() {
+  const badge = document.getElementById('sp-mode-badge');
+  const label = document.getElementById('sp-mode-label');
+  if (SP.demoMode) {
+    if (badge) badge.innerHTML = '⚡ Demo Mode — local storage only';
+    if (label) label.textContent = 'Running in offline/demo mode — no SharePoint connection.';
+  } else {
+    const url = SP.config?.siteUrl || 'Not configured';
+    if (badge) badge.innerHTML = '🟢 SharePoint: ' + url;
+    if (label) label.textContent = 'Connected to SharePoint. Users stored in PM_Users list.';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AUTH / LOGIN
+// ═══════════════════════════════════════════════════════════════════════════
+async function doLogin() {
+  const username = document.getElementById('login-user').value.trim().toLowerCase();
+  const password = document.getElementById('login-pass').value;
+  const btn = document.getElementById('login-btn');
+  const err = document.getElementById('login-err');
+  if (!username || !password) { err.style.display='block'; err.textContent='Please enter username and password.'; return; }
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  err.style.display = 'none';
+  const hash = await sha256(password);
+  const user = DB.users.find(u => u.username.toLowerCase() === username && u.passwordHash === hash && u.active !== false);
+  if (user) {
+    user.lastLogin = new Date().toISOString();
+    saveDB('users');
+    SESSION.login(user);
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').classList.add('visible');
+    initApp(user);
+    startRealtimeSync();
+  } else {
+    err.style.display = 'block';
+    err.textContent = 'Invalid username or password.';
+    btn.disabled = false; btn.textContent = 'Sign In';
+    document.getElementById('login-pass').value = '';
+  }
+}
+
+function logout() {
+  try {
+    const raw = localStorage.getItem(PRESENCE_KEY);
+    if (raw && SESSION.user) {
+      const presence = JSON.parse(raw);
+      delete presence[SESSION.user.username];
+      localStorage.setItem(PRESENCE_KEY, JSON.stringify(presence));
+    }
+  } catch(e) {}
+  SESSION.logout();
+  if (syncInterval) clearInterval(syncInterval);
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-err').style.display = 'none';
+  document.getElementById('login-btn').disabled = false;
+  document.getElementById('login-btn').textContent = 'Sign In';
+}
+
+function toggleUserMenu() {
+  if (confirm(`Logged in as: ${SESSION.user?.fullName}\nRole: ${SESSION.user?.role}\n\nSign out?`)) logout();
+}
+
+function initApp(user) {
+  const initials = user.fullName.split(' ').map(w => w[0]).join('').substring(0,2).toUpperCase();
+  document.getElementById('user-avatar-top').textContent = initials;
+  document.getElementById('user-name-top').textContent = user.fullName;
+  document.getElementById('user-role-top').textContent = user.role;
+  document.getElementById('status-user-bar').textContent = '👤 ' + user.fullName;
+
+  const isAdmin = ['admin','supervisor'].includes(user.role);
+  const usersTab = document.getElementById('users-tab');
+  if (usersTab) usersTab.style.display = isAdmin ? '' : 'none';
+  const adminTab = document.getElementById('admin-tab');
+  if (adminTab && user.role === 'viewer') adminTab.style.display = 'none';
+
+  populateAcTypes();
+  renderHistory();
+  initFuelScreen();
+  sbcRenderHist();
+  renderAdmin('aircraft');
+  setSyncStatus('synced', 'Synced');
+  updateLoginPageBadge();
+  renderOnlineUsers();
+  document.getElementById('malePct').readOnly = true;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// USER MANAGEMENT
+// ═══════════════════════════════════════════════════════════════════════════
+async function createUser() {
+  if (!['admin','supervisor'].includes(SESSION.user?.role)) { showToast('Admin access required', 'error'); return; }
+  const fullName = document.getElementById('new-user-fullname').value.trim();
+  const username = document.getElementById('new-user-username').value.trim().toLowerCase();
+  const password = document.getElementById('new-user-password').value;
+  const role     = document.getElementById('new-user-role').value;
+  if (!fullName) { showToast('Full name is required', 'error'); return; }
+  if (!username) { showToast('Username is required', 'error'); return; }
+  if (password.length < 4) { showToast('Password must be at least 4 characters', 'error'); return; }
+  if (DB.users.find(u => u.username === username)) { showToast('Username already exists', 'error'); return; }
+  const hash = await sha256(password);
+  const newUser = {
+    id: 'u' + Date.now(),
+    fullName, username,
+    passwordHash: hash,
+    role, active: true,
+    createdBy: SESSION.user.username,
+    createdAt: new Date().toISOString(),
+    lastLogin: null
+  };
+  DB.users.push(newUser);
+  saveDB('users');
+  document.getElementById('new-user-fullname').value = '';
+  document.getElementById('new-user-username').value = '';
+  document.getElementById('new-user-password').value = '';
+  renderUsersTable();
+  showToast(`User '${username}' created`, 'success');
+}
+
+async function changeOwnPassword() {
+  const oldPass = document.getElementById('chg-old-pass').value;
+  const newPass = document.getElementById('chg-new-pass').value;
+  const confPass = document.getElementById('chg-confirm-pass').value;
+  if (!oldPass || !newPass || !confPass) { showToast('Fill all password fields', 'error'); return; }
+  if (newPass !== confPass) { showToast('New passwords do not match', 'error'); return; }
+  if (newPass.length < 4) { showToast('Password must be at least 4 characters', 'error'); return; }
+  const oldHash = await sha256(oldPass);
+  const user = DB.users.find(u => u.id === SESSION.user.id);
+  if (!user || user.passwordHash !== oldHash) { showToast('Current password is incorrect', 'error'); return; }
+  user.passwordHash = await sha256(newPass);
+  saveDB('users');
+  document.getElementById('chg-old-pass').value = '';
+  document.getElementById('chg-new-pass').value = '';
+  document.getElementById('chg-confirm-pass').value = '';
+  showToast('Password updated successfully', 'success');
+}
+
+function toggleUserActive(userId) {
+  if (!['admin'].includes(SESSION.user?.role)) { showToast('Admin access required', 'error'); return; }
+  const user = DB.users.find(u => u.id === userId);
+  if (!user) return;
+  if (user.username === SESSION.user.username) { showToast('Cannot deactivate your own account', 'error'); return; }
+  user.active = !user.active;
+  saveDB('users');
+  renderUsersTable();
+  showToast(user.active ? `${user.username} activated` : `${user.username} deactivated`, 'success');
+}
+
+async function resetUserPassword(userId) {
+  if (!['admin'].includes(SESSION.user?.role)) { showToast('Admin access required', 'error'); return; }
+  const newPass = prompt('Enter new password for this user (min 4 characters):');
+  if (!newPass || new

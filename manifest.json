@@ -1,0 +1,57 @@
+{
+  "name": "Payload Master - Centralized Load Control",
+  "short_name": "Payload Master",
+  "description": "Q2 Maldivian Airlines - Centralized aircraft weight & balance calculator. Works offline with full data sync.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#D22E52",
+  "background_color": "#060e1c",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23060e1c' width='192' height='192'/><text x='50%' y='50%' font-size='80' font-weight='700' fill='%23D22E52' text-anchor='middle' dominant-baseline='middle' font-family='Arial'>PM</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect fill='%23060e1c' width='512' height='512'/><text x='50%' y='50%' font-size='200' font-weight='700' fill='%23D22E52' text-anchor='middle' dominant-baseline='middle' font-family='Arial'>PM</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": ["productivity", "business"],
+  "screenshots": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 540 720'><rect fill='%23060e1c' width='540' height='720'/><rect fill='%23D22E52' x='20' y='60' width='500' height='100' rx='10'/><text x='270' y='115' font-size='32' font-weight='700' fill='white' text-anchor='middle' font-family='Arial'>Payload Master</text></svg>",
+      "sizes": "540x720",
+      "type": "image/svg+xml",
+      "form_factor": "narrow"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Calculator",
+      "short_name": "Calculate",
+      "description": "Open weight & balance calculator",
+      "url": "/?tab=calc",
+      "icons": []
+    },
+    {
+      "name": "History",
+      "short_name": "History",
+      "description": "View flight history",
+      "url": "/?tab=history",
+      "icons": []
+    },
+    {
+      "name": "Admin",
+      "short_name": "Settings",
+      "description": "Manage aircraft data",
+      "url": "/?tab=admin",
+      "icons": []
+    }
+  ]
+}
